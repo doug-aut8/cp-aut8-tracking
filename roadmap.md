@@ -61,4 +61,5 @@
 - [x] Adicionar validade de cupom pela última compra, uso único definitivo e validação segura na finalização.
 - [x] Adicionar controles no cadastro de cupons e testar regras de 15 dias, renovação, uso único e mínimo.
 - [x] Configurar AVALIEI15 com desconto percentual de 15%, preservando escolha de benefício para novos cupons; mínimo não definido e datas gerais até 31/12/2099.
+- [x] Corrigir "column reference \"phone\" is ambiguous" (42702) na finalização com cupom relativo: variável local renomeada para `v_phone` em `check_relative_coupon_for_user`; migração pendente do valor mínimo (`coupon_order_meets_minimum`) aplicada e tipos regenerados (9 testes de cupom aprovados, build OK).
 - [ ] Conferir edição e resgate na conta real — bloqueado: Supabase externo não permite obter sessão autenticada nesta prévia; aviso deslogado e cálculos reais verificados.
