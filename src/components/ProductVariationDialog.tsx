@@ -6,7 +6,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { MenuItem, Variation, SelectedVariation, SelectedVariationGroup, VariationGroup, HalfSelection, PizzaBorder, PizzaSize } from "@/types/menu";
 import { formatCurrency } from "@/lib/utils";
 import { useLayoutSettings } from "@/hooks/useLayoutSettings";
-import { Plus, Minus, Circle, Check, ArrowLeft, ChevronRight } from "lucide-react";
+import { Plus, Minus, Circle, Check, ArrowLeft, ChevronRight, Share2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { buildDeeplink } from "@/services/menuItemService";
 
 interface ProductVariationDialogProps {
   item: MenuItem;
@@ -73,6 +75,27 @@ const ProductVariationDialog: React.FC<ProductVariationDialogProps> = ({
   const hasSizes = !isHalfPizza && (item.pizzaSizes?.length || 0) > 0;
 
   const { settings: layoutSettings } = useLayoutSettings();
+  const { toast } = useToast();
+
+  // Compartilha o produto usando o deeplink público já existente (?item=<id>)
+  const handleShare = async () => {
+    const url = buildDeeplink(item.id);
+    const shareData = {
+      title: item.name,
+      text: `${item.name} - ${layoutSettings.empresa_nome}`,
+      url,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+      } else {
+        await navigator.clipboard.writeText(url);
+        toast({ title: "Link copiado!", description: "Envie o link do produto para seus amigos." });
+      }
+    } catch {
+      // usuário cancelou o compartilhamento
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -424,6 +447,14 @@ const ProductVariationDialog: React.FC<ProductVariationDialogProps> = ({
               >
                 <ArrowLeft className="h-5 w-5" />
 
+              </button>
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Compartilhar"
+                className="absolute top-4 right-4 h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg transition-transform hover:scale-105 active:scale-95"
+              >
+                <Share2 className="h-5 w-5" />
               </button>
             </div>
             )}
