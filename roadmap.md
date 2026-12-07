@@ -1,7 +1,8 @@
 # Roadmap
 
-- [ ] Consolidar atribuição de vendas por RPC administrativa, sem truncar pedidos ou dimensões UTM, preservando classificação e LTV de campanhas.
-- [ ] Validar totais reais, ausência de limites e acesso restrito; conferir tabela paginada quando houver sessão administrativa disponível.
+- [x] Consolidar atribuição de vendas por RPC administrativa, sem truncar pedidos ou dimensões UTM, preservando classificação e LTV de campanhas.
+- [x] Validar totais reais das cinco dimensões e LTV histórico no banco; 34 testes aprovados e paginação/busca conferidas com 30 origens em tabela isolada.
+- [ ] Conferir atribuição na tela com dados reais — bloqueado: não é possível obter sessão administrativa do Supabase externo nesta prévia.
 
 - [ ] Migrar login/cadastro para WhatsApp e senha, preservando acesso por e-mail e perfis existentes.
 - [ ] Implementar códigos privados, com validade e limite de tentativas, para cadastro e recuperação via webhook.
