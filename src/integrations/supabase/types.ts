@@ -1722,6 +1722,10 @@ export type Database = {
         }
         Returns: Json
       }
+      mkt_order_attribution: {
+        Args: { p_dimension: string; p_end: string; p_start: string }
+        Returns: Json
+      }
       mkt_sales_summary: {
         Args: {
           p_campaign?: string

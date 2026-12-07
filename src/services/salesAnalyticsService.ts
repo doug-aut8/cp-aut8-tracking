@@ -1,8 +1,15 @@
 import { supabase } from "@/integrations/supabase/client";
 import { cachedFetch } from "@/services/queryCache";
-import { aggregateBuyerProfile, aggregateCampaignBuyers, type BuyerOrder, type BuyerEvent } from "./buyerClassification";
+import { aggregateBuyerProfile, type BuyerOrder, type BuyerEvent } from "./buyerClassification";
 export type { BuyerProfile, BuyerSegment } from "./buyerClassification";
 import type { BuyerProfile } from "./buyerClassification";
+import { readOrderAttribution, type AttributionDimension } from "./orderAttribution";
+
+const fetchOrderAttribution = (startDate: string, endDate: string, dimension: AttributionDimension) => {
+  const { startIso, endIso } = buildUtcRangeFromLocalDates(startDate, endDate);
+  return cachedFetch(`order-attribution-rpc|${startIso}|${endIso}|${dimension}`, () =>
+    readOrderAttribution(args => supabase.rpc("mkt_order_attribution", args), startIso, endIso, dimension));
+};
 
 type SalesOrderRow = {
   data_criacao: string | null;
@@ -159,22 +166,8 @@ export interface SalesBySourceRow {
 }
 
 export const fetchSalesBySource = async (startDate: string, endDate: string): Promise<SalesBySourceRow[]> => {
-  const data = await fetchSalesOrders(startDate, endDate, "data_criacao, utm_source, valor_total, status_atual");
-
-  const map = new Map<string, { orders: number; revenue: number }>();
-  data.forEach((row) => {
-    const source = row.utm_source || "(direto)";
-    const existing = map.get(source) || { orders: 0, revenue: 0 };
-    map.set(source, {
-      orders: existing.orders + 1,
-      revenue: existing.revenue + Number(row.valor_total || 0),
-    });
-  });
-
-  return Array.from(map.entries())
-    .map(([source, value]) => ({ source, ...value }))
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 10);
+  const rows = await fetchOrderAttribution(startDate, endDate, "source");
+  return rows.map(({ label, ...row }) => ({ source: label, ...row }));
 };
 
 // ---- Sales by UTM campaign ----
@@ -191,10 +184,8 @@ export interface SalesByCampaignRow {
 }
 
 export const fetchSalesByCampaign = async (startDate: string, endDate: string): Promise<SalesByCampaignRow[]> => {
-  const { startIso, endIso } = buildUtcRangeFromLocalDates(startDate, endDate);
-  // Full history to date: LTV counts every later purchase of customers acquired in the period.
-  const history = await fetchBuyerHistory("9999-12-31T23:59:59.999Z");
-  return aggregateCampaignBuyers(history.filter(order => !!order.data_criacao && order.data_criacao >= startIso && order.data_criacao <= endIso), history);
+  const rows = await fetchOrderAttribution(startDate, endDate, "campaign");
+  return rows.map(({ label, ...row }) => ({ campaign: label, ...row }));
 };
 
 // ---- Source detail: items sold from a specific utm_source ----
@@ -359,24 +350,8 @@ export interface SalesByMediumRow {
 }
 
 export const fetchSalesByMedium = async (startDate: string, endDate: string): Promise<SalesByMediumRow[]> => {
-  const data = await fetchSalesOrders(startDate, endDate, "data_criacao, utm_medium, valor_total, status_atual");
-
-  const map = new Map<string, { orders: number; revenue: number }>();
-  data.forEach((row) => {
-    const medium = row.utm_medium?.trim();
-    if (!medium) return;
-
-    const existing = map.get(medium) || { orders: 0, revenue: 0 };
-    map.set(medium, {
-      orders: existing.orders + 1,
-      revenue: existing.revenue + Number(row.valor_total || 0),
-    });
-  });
-
-  return Array.from(map.entries())
-    .map(([medium, value]) => ({ medium, ...value }))
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 10);
+  const rows = await fetchOrderAttribution(startDate, endDate, "medium");
+  return rows.map(({ label, ...row }) => ({ medium: label, ...row }));
 };
 
 // ---- Sales by UTM content ----
@@ -387,24 +362,8 @@ export interface SalesByContentRow {
 }
 
 export const fetchSalesByContent = async (startDate: string, endDate: string): Promise<SalesByContentRow[]> => {
-  const data = await fetchSalesOrders(startDate, endDate, "data_criacao, utm_content, valor_total, status_atual");
-
-  const map = new Map<string, { orders: number; revenue: number }>();
-  data.forEach((row) => {
-    const content = row.utm_content?.trim();
-    if (!content) return;
-
-    const existing = map.get(content) || { orders: 0, revenue: 0 };
-    map.set(content, {
-      orders: existing.orders + 1,
-      revenue: existing.revenue + Number(row.valor_total || 0),
-    });
-  });
-
-  return Array.from(map.entries())
-    .map(([content, value]) => ({ content, ...value }))
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 10);
+  const rows = await fetchOrderAttribution(startDate, endDate, "content");
+  return rows.map(({ label, ...row }) => ({ content: label, ...row }));
 };
 
 // ---- Sales by UTM term ----
@@ -415,24 +374,8 @@ export interface SalesByTermRow {
 }
 
 export const fetchSalesByTerm = async (startDate: string, endDate: string): Promise<SalesByTermRow[]> => {
-  const data = await fetchSalesOrders(startDate, endDate, "data_criacao, utm_term, valor_total, status_atual");
-
-  const map = new Map<string, { orders: number; revenue: number }>();
-  data.forEach((row) => {
-    const term = row.utm_term?.trim();
-    if (!term) return;
-
-    const existing = map.get(term) || { orders: 0, revenue: 0 };
-    map.set(term, {
-      orders: existing.orders + 1,
-      revenue: existing.revenue + Number(row.valor_total || 0),
-    });
-  });
-
-  return Array.from(map.entries())
-    .map(([term, value]) => ({ term, ...value }))
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 10);
+  const rows = await fetchOrderAttribution(startDate, endDate, "term");
+  return rows.map(({ label, ...row }) => ({ term: label, ...row }));
 };
 
 // ---- Filtro por localização (cidade / bairro) ----

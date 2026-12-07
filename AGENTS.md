@@ -13,7 +13,7 @@
 
 - Resolve scheduled and manual store operation in `useStoreOpen`, with shared React Query caches and an admin-only `configuracoes` override; this keeps both admin controls, public status and checkout aligned without changing weekly hours.
 
-- Buyer and campaign reports share historical first-order classification by normalized phone; journey totals also include legacy purchase sessions, with unidentified buyer profiles unless an exact order ID exists. Never approximate order links; apply event filters and omit unlinked legacy events for neighborhood filters.
+- Order attribution uses the admin-gated, RLS-respecting `mkt_order_attribution` scalar JSON RPC for complete UTM groups without raw-order downloads or Top-N limits; campaign classification and LTV follow the same normalized-phone/first-order rules as buyer reports. Journey totals also include legacy purchase sessions, with unidentified buyer profiles unless an exact order ID exists. Never approximate order links; apply event filters and omit unlinked legacy events for neighborhood filters.
 
 - Marketing metrics uses top-level views with inline reports; GA4 reads share the `ga4-snapshots` query key and heatmaps accept source-specific values so external sessions and internal orders are never presented as the same measure.
 - Customer LTV uses cached, fully paginated order history and normalized phones; acquisition filters select first-order cohorts without filtering later lifetime revenue, with unknown attribution left explicit instead of invented.
