@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Consolidar atribuição de vendas por RPC administrativa, sem truncar pedidos ou dimensões UTM, preservando classificação e LTV de campanhas.
+- [ ] Validar totais reais, ausência de limites e acesso restrito; conferir tabela paginada quando houver sessão administrativa disponível.
+
 - [ ] Migrar login/cadastro para WhatsApp e senha, preservando acesso por e-mail e perfis existentes.
 - [ ] Implementar códigos privados, com validade e limite de tentativas, para cadastro e recuperação via webhook.
 - [ ] Ocultar e-mail interno na conta e verificar telas, regras e envio real do código.
