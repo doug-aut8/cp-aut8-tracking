@@ -9,6 +9,9 @@ const StoreStatusBadge = ({ textColor, className = "" }: Props) => {
   const { loading, isOpen, status } = useStoreOpen();
   if (loading) return null;
 
+  // The badge already says "Aberto", so the line below only shows the schedule.
+  const detailLabel = isOpen ? status.label.replace(/^Aberto\s+/, "") : status.label;
+
   return (
     <div
       className={`flex flex-col items-end gap-1 ${className}`}
@@ -21,7 +24,7 @@ const StoreStatusBadge = ({ textColor, className = "" }: Props) => {
       >
         {isOpen ? "Aberto" : "Fechado"}
       </span>
-      <span className="text-xs opacity-90 text-right">{status.label}</span>
+      <span className="text-xs opacity-90 text-right">{detailLabel}</span>
     </div>
   );
 };
