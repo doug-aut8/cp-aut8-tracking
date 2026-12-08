@@ -1,7 +1,8 @@
 # Roadmap
 
-- [ ] Otimizar Clientes & LTV e mapa de calor de visitas com RPCs administrativas, preservando agrupamento, filtros e sessões únicas.
-- [ ] Validar equivalência com dados reais, testes e acesso restrito; conferir tela autenticada se houver sessão disponível.
+- [x] Otimizar Clientes & LTV e mapa de calor de visitas com RPCs administrativas, preservando agrupamento, filtros e sessões únicas.
+- [x] Validar equivalência no banco: 439 clientes, 1.162 pedidos, R$ 105.083,11 de LTV; mapa de novembro com 15 horários e 25 sessões por horário somadas; 15 testes aprovados e acesso anônimo/comum negado.
+- [ ] Conferir as duas otimizações na tela administrativa real — bloqueado: o Supabase externo não permite obter sessão autenticada nesta prévia.
 
 - [x] Consolidar atribuição de vendas por RPC administrativa, sem truncar pedidos ou dimensões UTM, preservando classificação e LTV de campanhas.
 - [x] Validar totais reais das cinco dimensões e LTV histórico no banco; 34 testes aprovados e paginação/busca conferidas com 30 origens em tabela isolada.
