@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Otimizar Clientes & LTV e mapa de calor de visitas com RPCs administrativas, preservando agrupamento, filtros e sessões únicas.
+- [ ] Validar equivalência com dados reais, testes e acesso restrito; conferir tela autenticada se houver sessão disponível.
+
 - [x] Consolidar atribuição de vendas por RPC administrativa, sem truncar pedidos ou dimensões UTM, preservando classificação e LTV de campanhas.
 - [x] Validar totais reais das cinco dimensões e LTV histórico no banco; 34 testes aprovados e paginação/busca conferidas com 30 origens em tabela isolada.
 - [ ] Conferir atribuição na tela com dados reais — bloqueado: não é possível obter sessão administrativa do Supabase externo nesta prévia.
