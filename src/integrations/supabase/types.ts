@@ -1684,6 +1684,7 @@ export type Database = {
           value: string
         }[]
       }
+      mkt_customer_ltv: { Args: Record<PropertyKey, never>; Returns: Json }
       mkt_daily_visit_metrics: {
         Args: {
           p_campaign?: string
@@ -1800,6 +1801,10 @@ export type Database = {
               unique_visitors: number
             }[]
           }
+      mkt_visits_heatmap: {
+        Args: { p_end: string; p_start: string; p_timezone?: string }
+        Returns: Json
+      }
       validate_relative_coupon: { Args: { p_coupon_id: string }; Returns: Json }
       whatsapp_consume_challenge: {
         Args: { p_code_hash: string; p_id: string; p_purpose: string }
