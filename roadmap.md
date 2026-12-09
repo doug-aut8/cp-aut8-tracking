@@ -1,8 +1,9 @@
 # Otimização sob demanda
 
-- [ ] Criar resumos RPC de abandono e perfil do comprador, preservando regras históricas.
-- [ ] Paginar Clientes & LTV no servidor em lotes de 50, com resumo independente e lista sob demanda.
-- [ ] Validar cálculos, permissões, paginação e integração.
+- [x] Criar resumos RPC de abandono e perfil do comprador, preservando regras históricas.
+- [x] Paginar Clientes & LTV no servidor em lotes de 50, com resumo independente e lista sob demanda.
+- [x] Validar totais reais de clientes/LTV/perfil, páginas completas de 50 sem duplicações e permissões no banco; 47 testes; tela e CSV com dados controlados em computador e celular.
+- [ ] Conferir fluxo desta otimização com dados reais na tela — bloqueado: sessão administrativa do Supabase externo indisponível.
 
 # Roadmap
 
