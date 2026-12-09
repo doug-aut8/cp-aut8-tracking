@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { endOfDay, format, startOfDay } from "date-fns";
 import { Download, RefreshCw, Search } from "lucide-react";
@@ -11,16 +11,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchCustomerLtv } from "@/services/customerLtvService";
 import { invalidateQueryCache } from "@/services/queryCache";
-import { customerLtvCsv, customerStatusLabels, filterCustomerLtv, summarizeCustomerLtv, type CustomerLtvFilters } from "@/services/customerLtvAggregation";
+import { CUSTOMER_PAGE_SIZE, type CustomerPageArgs } from "@/services/marketingOnDemandRpc";
+import { toast } from "sonner";
+import { customerLtvCsv, customerStatusLabels, type CustomerLtvFilters } from "@/services/customerLtvAggregation";
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const percent = (value: number) => `${value.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
 const phoneLabel = (phone: string) => phone.length === 11 ? phone.replace(/^(\d{2})(\d{5})(\d{4})$/, "($1) $2-$3")
   : phone.length === 10 ? phone.replace(/^(\d{2})(\d{4})(\d{4})$/, "($1) $2-$3") : phone;
-const PAGE_SIZE = 25;
+const PAGE_SIZE = CUSTOMER_PAGE_SIZE;
 
 export function CustomerLtvReport({ from, to }: { from?: Date; to?: Date }) {
-  const { data, isPending, isFetching, isError, refetch } = useQuery({ queryKey: ["customer-ltv"], queryFn: fetchCustomerLtv, staleTime: 5 * 60_000 });
   const [search, setSearch] = useState("");
   const [source, setSource] = useState("all");
   const [campaign, setCampaign] = useState("all");
@@ -28,29 +29,45 @@ export function CustomerLtvReport({ from, to }: { from?: Date; to?: Date }) {
   const [sort, setSort] = useState<CustomerLtvFilters["sort"]>("ltv");
   const [allHistory, setAllHistory] = useState(false);
   const [page, setPage] = useState(0);
-  const customers = data?.customers ?? [];
-  const sources = [...new Set(customers.map(row => row.source))].sort();
-  const campaigns = [...new Set(customers.map(row => row.campaign))].sort();
-  const rows = useMemo(() => filterCustomerLtv(data?.customers ?? [], {
-    search, source: source === "all" ? undefined : source, campaign: campaign === "all" ? undefined : campaign,
-    status, sort, start: allHistory || !from ? undefined : startOfDay(from), end: allHistory || !to ? undefined : endOfDay(to),
-  }), [data, search, source, campaign, status, sort, allHistory, from, to]);
-  const summary = summarizeCustomerLtv(rows);
+  const [showList, setShowList] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
+  useEffect(() => { const timer = setTimeout(() => setDebouncedSearch(search), 350); return () => clearTimeout(timer); }, [search]);
   // Changing any filter presents the first page without an intermediate stale page.
-  const filterKey = JSON.stringify([search, source, campaign, status, sort, allHistory, from, to]);
+  const filterKey = JSON.stringify([debouncedSearch, source, campaign, status, sort, allHistory, from, to]);
   const [previousFilterKey, setPreviousFilterKey] = useState(filterKey);
   if (previousFilterKey !== filterKey) { setPreviousFilterKey(filterKey); setPage(0); }
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount - 1);
-  const visible = rows.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE);
+  const args: CustomerPageArgs = {
+    p_start: allHistory || !from ? null : startOfDay(from).toISOString(),
+    p_end: allHistory || !to ? null : endOfDay(to).toISOString(),
+    p_source: source === "all" ? null : source, p_campaign: campaign === "all" ? null : campaign,
+    p_status: status ?? "all", p_search: debouncedSearch, p_sort: sort ?? "ltv", p_page: page,
+    p_include_rows: showList, p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  };
+  const { data, isPending, isFetching, isError, refetch } = useQuery({ queryKey: ["customer-ltv", args], queryFn: () => fetchCustomerLtv(args), staleTime: 5 * 60_000 });
+  const summary = data?.summary ?? { total: 0, avgLtv: 0, repeatRate: 0, active: 0, risk: 0, inactive: 0 };
+  const sources = data?.sources ?? [];
+  const campaigns = data?.campaigns ?? [];
+  const visible = data?.customers ?? [];
+  const pageCount = Math.max(1, Math.ceil(summary.total / PAGE_SIZE));
+  const currentPage = page;
   const refresh = () => { invalidateQueryCache("customer-ltv|"); void refetch(); };
-  const exportCsv = () => {
-    const url = URL.createObjectURL(new Blob([customerLtvCsv(rows)], { type: "text/csv;charset=utf-8;" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `clientes-ltv-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      // Full export is explicit; ordinary navigation never downloads the full list.
+      const rows = [];
+      for (let exportPage = 0; ; exportPage++) {
+        const result = await fetchCustomerLtv({ ...args, p_include_rows: true, p_page: exportPage });
+        rows.push(...result.customers);
+        if ((exportPage + 1) * PAGE_SIZE >= result.summary.total) break;
+      }
+      const url = URL.createObjectURL(new Blob([customerLtvCsv(rows)], { type: "text/csv;charset=utf-8;" }));
+      const link = document.createElement("a"); link.href = url;
+      link.download = `clientes-ltv-${format(new Date(), "yyyy-MM-dd")}.csv`; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch { toast.error("Não foi possível exportar os clientes."); }
+    finally { setExporting(false); }
   };
   const health = (count: number) => `${count} · ${percent(summary.total ? count / summary.total * 100 : 0)}`;
   const metrics = [
@@ -68,7 +85,7 @@ export function CustomerLtvReport({ from, to }: { from?: Date; to?: Date }) {
       </div>
       <div className="flex items-center gap-2">
         <Button variant="ghost" size="icon" onClick={refresh} disabled={isFetching} aria-label="Atualizar clientes" title="Atualizar clientes"><RefreshCw className="h-4 w-4" /></Button>
-        <Button variant="outline" onClick={exportCsv} disabled={isPending || isError || !rows.length}><Download className="mr-2 h-4 w-4" />Exportar CSV</Button>
+        <Button variant="outline" onClick={exportCsv} disabled={isPending || isError || !summary.total || exporting || isFetching}><Download className="mr-2 h-4 w-4" />{exporting ? "Exportando…" : "Exportar CSV"}</Button>
       </div>
     </div>
     <div className="flex items-center gap-2"><Checkbox id="ltv-all-history" checked={allHistory} onCheckedChange={value => setAllHistory(value === true)} />
@@ -85,10 +102,11 @@ export function CustomerLtvReport({ from, to }: { from?: Date; to?: Date }) {
       <Select value={sort} onValueChange={value => setSort(value as CustomerLtvFilters["sort"])}><SelectTrigger aria-label="Ordenar clientes"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="ltv">Maior LTV</SelectItem><SelectItem value="orders">Mais pedidos</SelectItem><SelectItem value="recent">Compra mais recente</SelectItem><SelectItem value="oldest">Há mais tempo sem comprar</SelectItem></SelectContent></Select>
     </div>
     {isError ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">Não foi possível carregar os clientes.<Button variant="outline" onClick={refresh}>Tentar novamente</Button></div> :
-      <><div className="overflow-x-auto border-y border-border"><Table className="min-w-[1100px]"><TableHeader><TableRow>
+      !showList ? <Button variant="outline" onClick={() => { setPage(0); setShowList(true); }} disabled={isPending || !summary.total}><Search className="mr-2 h-4 w-4" />Ver lista de clientes</Button> :
+      <><div className="flex justify-end"><Button variant="ghost" onClick={() => setShowList(false)}>Ocultar lista</Button></div><div className="overflow-x-auto border-y border-border"><Table className="min-w-[1100px]"><TableHeader><TableRow>
         {["Cliente / Telefone", "Origem / Campanha de aquisição", "Primeira compra", "Pedidos", "LTV acumulado", "Ticket médio", "Última compra", "Status"].map(label => <TableHead key={label}>{label}</TableHead>)}
       </TableRow></TableHeader><TableBody>
-        {isPending || !rows.length ? <TableRow><TableCell colSpan={8} className="h-32 text-center text-muted-foreground">{isPending ? "Carregando clientes…" : "Nenhum cliente encontrado para estes filtros."}</TableCell></TableRow> : visible.map(row => <TableRow key={row.phone}>
+        {isPending || !visible.length ? <TableRow><TableCell colSpan={8} className="h-32 text-center text-muted-foreground">{isPending ? "Carregando clientes…" : "Nenhum cliente encontrado para estes filtros."}</TableCell></TableRow> : visible.map(row => <TableRow key={row.phone}>
           <TableCell><span className="block max-w-56 truncate font-medium" title={row.name}>{row.name}</span><span className="text-xs text-muted-foreground">{phoneLabel(row.phone)}</span></TableCell>
           <TableCell><span className="block max-w-48 truncate" title={row.source}>{row.source}</span><span className="block max-w-48 truncate text-xs text-muted-foreground" title={row.campaign}>{row.campaign}</span></TableCell>
           <TableCell className="whitespace-nowrap">{format(new Date(row.acquiredAt), "dd/MM/yyyy")}</TableCell>
@@ -97,7 +115,7 @@ export function CustomerLtvReport({ from, to }: { from?: Date; to?: Date }) {
           <TableCell><Badge variant="outline" className={row.status === "active" ? "border-food-green text-food-green" : row.status === "inactive" ? "border-destructive text-destructive" : "border-primary text-primary"}>{customerStatusLabels[row.status]}</Badge></TableCell>
         </TableRow>)}
       </TableBody></Table></div>
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm"><span className="text-muted-foreground">{rows.length} clientes · Página {currentPage + 1} de {pageCount}</span><div className="flex gap-2"><Button variant="outline" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 0}>Anterior</Button><Button variant="outline" onClick={() => setPage(currentPage + 1)} disabled={currentPage + 1 >= pageCount}>Próxima</Button></div></div></>}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm"><span className="text-muted-foreground">{summary.total} clientes · Página {currentPage + 1} de {pageCount}</span><div className="flex gap-2"><Button variant="outline" onClick={() => setPage(currentPage - 1)} disabled={isFetching || currentPage === 0}>Anterior</Button><Button variant="outline" onClick={() => setPage(currentPage + 1)} disabled={isFetching || currentPage + 1 >= pageCount}>Próxima</Button></div></div></>}
     {!!data?.unidentifiedOrders && <p className="text-xs text-muted-foreground">{data.unidentifiedOrders} pedidos sem telefone não entram no cálculo por cliente. Origem ou campanha ausente é exibida como “Não informada”.</p>}
   </section>;
 }

@@ -1637,6 +1637,15 @@ export type Database = {
         Args: { _mesa: string; _telefone: string }
         Returns: boolean
       }
+      mkt_abandoned_cart_summary: {
+        Args: {
+          p_campaign?: string
+          p_end: string
+          p_source?: string
+          p_start: string
+        }
+        Returns: Json
+      }
       mkt_acquisition_breakdown: {
         Args: {
           p_campaign?: string
@@ -1678,13 +1687,38 @@ export type Database = {
           total_sessions: number
         }[]
       }
+      mkt_buyer_profile: {
+        Args: {
+          p_campaign?: string
+          p_end: string
+          p_loc_field?: string
+          p_loc_value?: string
+          p_source?: string
+          p_start: string
+        }
+        Returns: Json
+      }
       mkt_cidade_options: {
         Args: Record<PropertyKey, never>
         Returns: {
           value: string
         }[]
       }
-      mkt_customer_ltv: { Args: Record<PropertyKey, never>; Returns: Json }
+      mkt_customer_ltv: {
+        Args: {
+          p_campaign: string
+          p_end: string
+          p_include_rows: boolean
+          p_page: number
+          p_search: string
+          p_sort: string
+          p_source: string
+          p_start: string
+          p_status: string
+          p_timezone: string
+        }
+        Returns: Json
+      }
       mkt_daily_visit_metrics: {
         Args: {
           p_campaign?: string

@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { cachedFetch } from "@/services/queryCache";
-import { aggregateBuyerProfile, type BuyerOrder, type BuyerEvent } from "./buyerClassification";
+import { readBuyerProfile } from "./marketingOnDemandRpc";
 export type { BuyerProfile, BuyerSegment } from "./buyerClassification";
 import type { BuyerProfile } from "./buyerClassification";
 import { readOrderAttribution, type AttributionDimension } from "./orderAttribution";
@@ -1190,25 +1190,6 @@ export const fetchProductsReport = async (
   );
 };
 
-// Fetch complete, deterministic pages; never silently truncate classification history.
-const fetchBuyerRows = async <T,>(buildQuery: () => any): Promise<T[]> => {
-  const result: T[] = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await buildQuery().range(offset, offset + 999);
-    if (error) throw new Error(error.message);
-    const rows = (data ?? []) as T[];
-    result.push(...rows);
-    if (rows.length < 1000) return result;
-  }
-};
-const fetchBuyerHistory = (endIso: string): Promise<BuyerOrder[]> => cachedFetch(
-  `buyer-history|${endIso}`,
-  () => fetchBuyerRows<BuyerOrder>(() => supabase.from("pedidos_sabor_delivery")
-    .select("id, telefone_cliente, data_criacao, status_atual, valor_total, utm_campaign")
-    .lte("data_criacao", endIso).neq("status_atual", "cancelled")
-    .order("data_criacao").order("id")),
-);
-
 export const fetchBuyerProfile = async (
   startDate: string,
   endDate: string,
@@ -1217,40 +1198,8 @@ export const fetchBuyerProfile = async (
   location?: LocationFilter | null,
 ): Promise<BuyerProfile> => {
   const { startIso, endIso } = buildUtcRangeFromLocalDates(startDate, endDate);
-  const [history, orders, purchases] = await Promise.all([
-    fetchBuyerHistory(endIso),
-    fetchBuyerRows<BuyerOrder>(() => {
-      let query = supabase.from("pedidos_sabor_delivery")
-        .select("id, telefone_cliente, valor_total, status_atual, data_criacao")
-        .gte("data_criacao", startIso).lte("data_criacao", endIso)
-        .neq("status_atual", "cancelled").order("data_criacao").order("id");
-      if (sourceFilter) query = query.eq("utm_source", sourceFilter);
-      if (campaignFilter) query = query.eq("utm_campaign", campaignFilter);
-      return applyLocation(query, location);
-    }),
-    fetchBuyerRows<BuyerEvent>(() => {
-      let query = supabase.from("product_events")
-        .select("id, session_id, visitor_id, created_at, items, price")
-        .eq("event_type", "purchase").gte("created_at", startIso).lte("created_at", endIso)
-        .order("created_at").order("id");
-      if (sourceFilter) query = query.eq("utm_source", sourceFilter);
-      if (campaignFilter) query = query.eq("utm_campaign", campaignFilter);
-      // Neighborhood is only recorded on orders, not historical visit events.
-      if (location?.field === "cidade" && location.value) query = query.eq("cidade", location.value);
-      return query;
-    }),
-  ]);
-  const visitors = [...new Set(purchases.map(event => event.visitor_id).filter((id): id is string => !!id))];
-  const visits: BuyerEvent[] = [];
-  for (let i = 0; i < visitors.length; i += 150) {
-    visits.push(...await fetchBuyerRows<BuyerEvent>(() => supabase.from("product_events")
-      .select("id, visitor_id, session_id, created_at")
-      .in("visitor_id", visitors.slice(i, i + 150))
-      .in("event_type", ["visita_cardapio_nova", "visita_cardapio_recorrente"])
-      .lte("created_at", endIso).order("created_at").order("id")));
-  }
-  const journeyPurchases = location?.field === "bairro"
-    ? purchases.filter(event => Array.isArray(event.items) && event.items.some(item => item?.order_id))
-    : purchases;
-  return aggregateBuyerProfile(orders, history, journeyPurchases, visits);
+  const args = { p_start: startIso, p_end: endIso, p_source: sourceFilter ?? null,
+    p_campaign: campaignFilter ?? null, p_loc_field: location?.field ?? null, p_loc_value: location?.value ?? null };
+  return cachedFetch(`buyer-profile-rpc|${JSON.stringify(args)}`, async () =>
+    readBuyerProfile(await supabase.rpc("mkt_buyer_profile", args)));
 };

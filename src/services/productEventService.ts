@@ -1,3 +1,4 @@
+import { readAbandonedSummary } from './marketingOnDemandRpc';
 import { getDeviceInfo } from '@/utils/deviceInfo';
 import { shouldTrackAnalytics } from '@/utils/analyticsOptOut';
 import { supabase } from '@/integrations/supabase/client';
@@ -8,7 +9,7 @@ import { getReferrer, getChannel } from '@/utils/referrerCapture';
 import { format, subDays, differenceInCalendarDays } from 'date-fns';
 import { cachedFetch } from './queryCache';
 import { getCategoryMaps } from '@/utils/orderItemCategories';
-import { loadAbandonedCartSummary, loadAbandonedCartEvents, listAbandonedCarts, type AbandonedCartEntry } from './abandonedCartAggregation';
+import { loadAbandonedCartEvents, listAbandonedCarts, type AbandonedCartEntry } from './abandonedCartAggregation';
 
 /**
  * Marco temporal: o painel de inteligência ignora eventos anteriores a esta data,
@@ -1316,7 +1317,10 @@ const fetchAbandonedCartSummary = (
   endIso: string,
   utmSource?: string | null,
   utmCampaign?: string | null,
-) => loadAbandonedCartSummary(abandonedCartPageFetcher(startIso, endIso, utmSource, utmCampaign));
+ ) => cachedFetch(`abandoned-summary|${startIso}|${endIso}|${utmSource ?? ''}|${utmCampaign ?? ''}`, async () =>
+  readAbandonedSummary(await supabase.rpc('mkt_abandoned_cart_summary', {
+    p_start: startIso, p_end: endIso, p_source: utmSource ?? null, p_campaign: utmCampaign ?? null,
+  })));
 
 export interface AbandonedCartListEntry extends AbandonedCartEntry {
   /** Known only when the same visitor has a purchase event with an exact order ID. */

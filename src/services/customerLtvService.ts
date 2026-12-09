@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { cachedFetch } from "./queryCache";
-import { readCustomerLtv } from "./marketingAggregateRpc";
+import { readCustomerPage, type CustomerPageArgs } from "./marketingOnDemandRpc";
 
-export async function fetchCustomerLtv() {
-  return cachedFetch("customer-ltv|aggregate", () => readCustomerLtv(() => supabase.rpc("mkt_customer_ltv")), 5 * 60_000);
+export async function fetchCustomerLtv(args: CustomerPageArgs) {
+  return cachedFetch(`customer-ltv|${JSON.stringify(args)}`, () => readCustomerPage(params => supabase.rpc("mkt_customer_ltv", params), args), 5 * 60_000);
 }

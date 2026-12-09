@@ -7,7 +7,7 @@
 - WhatsApp authentication resolves immutable Auth IDs server-side, preserves email login for staff, and uses private expiring, single-use challenges with atomic attempt/rate limits; webhook sends the server-generated code, never validates a client-readable profile code.
 - Keep browser-safe WhatsApp identity rules in `supabase/functions/_shared/whatsappIdentity.ts`, reused by the client; server dependencies and credentials stay in the separate `_shared/whatsappAuth.ts` module.
 
-- Abandoned-cart value and average ticket share a paginated snapshot aggregation; keep the latest cart per session (visitor fallback), distinguish cart totals from legacy unit prices, and exclude later recorded purchases by session/visitor across report dates and attribution filters to avoid counting recovered carts as losses.
+- Abandoned-cart value and average ticket share the admin-gated SECURITY INVOKER `mkt_abandoned_cart_summary` RPC; detailed cart lists remain on demand; keep the latest cart per session (visitor fallback), distinguish cart totals from legacy unit prices, and exclude later recorded purchases by session/visitor across report dates and attribution filters to avoid counting recovered carts as losses.
 
 - Campaign investments store media spend only; campaign reports reuse `fetchSalesSummary` per campaign and main report dates for dynamic gift CMV and derive CAC/ROAS/LTV:CAC from the combined cost, avoiding frozen or double-counted gifts.
 
@@ -16,7 +16,7 @@
 - Order attribution uses the admin-gated, RLS-respecting `mkt_order_attribution` scalar JSON RPC for complete UTM groups without raw-order downloads or Top-N limits; campaign classification and LTV follow the same normalized-phone/first-order rules as buyer reports. Journey totals also include legacy purchase sessions, with unidentified buyer profiles unless an exact order ID exists. Never approximate order links; apply event filters and omit unlinked legacy events for neighborhood filters.
 
 - Marketing metrics uses top-level views with inline reports; GA4 reads share the `ga4-snapshots` query key and heatmaps accept source-specific values so external sessions and internal orders are never presented as the same measure.
-- Customer LTV uses the cached, admin-gated SECURITY INVOKER scalar JSON RPC `mkt_customer_ltv` to return complete per-phone aggregates, not raw order history; acquisition filters select first-order cohorts without filtering later lifetime revenue, with unknown attribution left explicit instead of invented.
+- Customer LTV uses the cached, admin-gated SECURITY INVOKER scalar JSON RPC `mkt_customer_ltv` for complete filtered summaries and optional server-side pages of 50 clients; full downloads occur only on explicit export; acquisition filters select first-order cohorts without filtering later lifetime revenue, with unknown attribution left explicit instead of invented.
 - Marketing's internal visits heatmap uses the admin-gated SECURITY INVOKER scalar JSON RPC `mkt_visits_heatmap` to deduplicate sessions (event ID fallback) per weekday/hour bucket in the browser timezone, returning at most 168 aggregated buckets without raw-event downloads.
 - Location sales reports share one cached, completely paginated order query per header filter set; city/neighborhood rankings and product/order details derive from those same orders so drilldowns cannot bypass filters.
 
@@ -28,3 +28,5 @@
 - A newly split layout color must fall back to the key it was separated from while that key is absent in `configuracoes` (e.g. `cor_background_cards` → `cor_background_header`), so stores configured before the split keep their current look.
 
 - Category deep links use `?cat=<slug or id>` resolved via `src/utils/categorySlug.ts`; slugs come from the category name so admins can share readable links.
+
+- Buyer profiles use the cached admin-gated SECURITY INVOKER `mkt_buyer_profile` aggregate RPC to avoid event/history downloads; preserve exact order links, legacy journeys and filter semantics.
