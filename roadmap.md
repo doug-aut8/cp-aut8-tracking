@@ -1,3 +1,9 @@
+# Otimização sob demanda
+
+- [ ] Criar resumos RPC de abandono e perfil do comprador, preservando regras históricas.
+- [ ] Paginar Clientes & LTV no servidor em lotes de 50, com resumo independente e lista sob demanda.
+- [ ] Validar cálculos, permissões, paginação e integração.
+
 # Roadmap
 
 - [x] Otimizar Clientes & LTV e mapa de calor de visitas com RPCs administrativas, preservando agrupamento, filtros e sessões únicas.
