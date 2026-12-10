@@ -1,7 +1,8 @@
 # Novos Cadastros
 
 - [x] Criar contagem administrativa por período sem baixar listas e reutilizar o card na Visão Geral e Clientes & LTV.
-- [ ] Validar limites do período, contagem real, permissões e apresentação dos dois cards.
+- [x] Validar limites do período, contagem real e permissões no banco; 9 testes aprovados; dois cards e cache compartilhado conferidos com dados controlados em computador e celular.
+- [ ] Conferir Novos Cadastros nas duas abas com sessão administrativa real — bloqueado: o Supabase externo não permite obter sessão nesta prévia.
 
 # Otimização sob demanda
 
