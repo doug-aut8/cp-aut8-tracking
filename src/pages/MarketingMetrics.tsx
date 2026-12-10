@@ -1,5 +1,6 @@
 import { MarketingReportTable } from "@/components/admin/MarketingReportTable";
 import { CustomerLtvReport } from "@/components/admin/CustomerLtvReport";
+import { SignupsMetricCard } from "@/components/admin/SignupsMetricCard";
 import { LocationSalesReport } from "@/components/admin/LocationSalesReport";
 import { MarketingAttributionReports } from "@/components/admin/MarketingAttributionReports";
 import { MarketingGA4Reports } from "@/components/admin/MarketingGA4Reports";
@@ -1403,6 +1404,7 @@ const MarketingMetrics: React.FC = () => {
 
                 />
               ))}
+              {activeTab === "overview" && <SignupsMetricCard from={dateRange?.from} to={dateRange?.to} />}
             </div>
 
             {/* Sales chart (somente na vista Vendas) */}

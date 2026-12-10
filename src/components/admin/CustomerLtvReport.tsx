@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fetchCustomerLtv } from "@/services/customerLtvService";
+import { SignupsMetricCard } from "@/components/admin/SignupsMetricCard";
 import { invalidateQueryCache } from "@/services/queryCache";
 import { CUSTOMER_PAGE_SIZE, type CustomerPageArgs } from "@/services/marketingOnDemandRpc";
 import { toast } from "sonner";
@@ -92,6 +93,7 @@ export function CustomerLtvReport({ from, to }: { from?: Date; to?: Date }) {
       <label htmlFor="ltv-all-history" className="text-sm">Todo o histórico de aquisição</label>
     </div>
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+      <SignupsMetricCard from={from} to={to} />
       {metrics.map(metric => <Card key={metric.label} className="min-w-0 bg-card text-card-foreground"><CardContent className="p-4"><p className="min-h-8 text-xs text-muted-foreground">{metric.label}</p><p className="mt-2 break-words text-lg font-semibold tabular-nums">{isPending ? "…" : isError ? "—" : metric.value}</p></CardContent></Card>)}
     </div>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

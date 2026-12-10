@@ -1,5 +1,7 @@
 # Project Architecture
 
+- Signup cards share a period-keyed React Query cache and the admin-gated SECURITY INVOKER scalar `mkt_signups_count` RPC; count users by creation date only, independently of purchase, attribution, and LTV filters to avoid downloading user lists.
+
 - Relative purchase coupons are validated through an auth.uid()-bound SECURITY DEFINER RPC (intentional authenticated access), then consumed atomically by the order insert trigger; a private code/phone ledger preserves lifetime limits across coupon recreation and checkout must not call the legacy usage function for these coupons.
 
 - Recovery links use a public reset-password page and a validated recovery session; signed-in password changes must remain separate because recovery does not require the current password.

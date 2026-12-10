@@ -1,3 +1,8 @@
+# Novos Cadastros
+
+- [x] Criar contagem administrativa por período sem baixar listas e reutilizar o card na Visão Geral e Clientes & LTV.
+- [ ] Validar limites do período, contagem real, permissões e apresentação dos dois cards.
+
 # Otimização sob demanda
 
 - [x] Criar resumos RPC de abandono e perfil do comprador, preservando regras históricas.

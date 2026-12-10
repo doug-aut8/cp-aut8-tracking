@@ -1772,6 +1772,10 @@ export type Database = {
         }
         Returns: Json
       }
+      mkt_signups_count: {
+        Args: { p_end: string; p_start: string }
+        Returns: number
+      }
       mkt_unique_sessions:
         | {
             Args: {
