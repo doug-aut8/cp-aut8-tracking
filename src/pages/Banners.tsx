@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useLayoutSettings, saveLayoutSettingsBatch } from '@/hooks/useLayoutSettings';
 import { useImageUpload } from '@/hooks/useImageUpload';
 import { supabase } from '@/integrations/supabase/client';
+import { parseBannerModalValue, safeBannerUrl, type BannerModalPayload } from '@/utils/bannerModalContent';
 
 interface CuponOption {
   id: string;
@@ -32,18 +33,6 @@ interface BannerActionFieldsProps {
   isUploading?: boolean;
 }
 
-const parseModalValue = (value: string): { imagem: string; texto: string } => {
-  try {
-    const parsed = value ? JSON.parse(value) : {};
-    if (parsed && typeof parsed === 'object') {
-      return { imagem: parsed.imagem || '', texto: parsed.texto || '' };
-    }
-  } catch {
-    // valor antigo em texto puro
-  }
-  return { imagem: '', texto: value || '' };
-};
-
 const BannerActionFields: React.FC<BannerActionFieldsProps> = ({
   label,
   type,
@@ -56,9 +45,9 @@ const BannerActionFields: React.FC<BannerActionFieldsProps> = ({
   onUploadFile,
   isUploading,
 }) => {
-  const modal = parseModalValue(type === 'modal' ? value : '');
+  const modal = parseBannerModalValue(type === 'modal' ? value : '');
 
-  const updateModal = (patch: Partial<{ imagem: string; texto: string }>) => {
+  const updateModal = (patch: Partial<BannerModalPayload>) => {
     onValueChange(JSON.stringify({ ...modal, ...patch }));
   };
 
@@ -107,6 +96,18 @@ const BannerActionFields: React.FC<BannerActionFieldsProps> = ({
             onChange={(e) => updateModal({ texto: e.target.value })}
             rows={5}
           />
+          <Label className="text-xs">Texto do botão de ação (opcional)</Label>
+          <Input aria-label={`${label}: texto do botão`} placeholder="Acessar" value={modal.botaoTexto} onChange={(e) => updateModal({ botaoTexto: e.target.value })} />
+          <Label className="text-xs">Link do botão de ação (opcional)</Label>
+          <Input aria-label={`${label}: link do botão`} placeholder="https://exemplo.com" value={modal.botaoUrl} onChange={(e) => updateModal({ botaoUrl: e.target.value })} aria-invalid={Boolean(modal.botaoUrl.trim() && !safeBannerUrl(modal.botaoUrl))} />
+          {modal.botaoUrl.trim() && !safeBannerUrl(modal.botaoUrl) && <p className="text-xs text-destructive">Informe um endereço web válido.</p>}
+          <Select value={modal.botaoDestino} onValueChange={(v) => updateModal({ botaoDestino: v })}>
+            <SelectTrigger aria-label={`${label}: onde abrir o botão`}><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="new_page">Abrir em nova página</SelectItem>
+              <SelectItem value="same_page">Abrir na mesma página</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       )}
       {type === 'link' && (
@@ -245,6 +246,20 @@ const Banners = () => {
   };
 
   const handleSave = async () => {
+    const modalValues = [
+      [bannerPrincipalActionType, bannerPrincipalActionValue],
+      [bannerExtra1ActionType, bannerExtra1ActionValue],
+      [bannerExtra2ActionType, bannerExtra2ActionValue],
+      [popupActionType, popupActionValue],
+    ];
+    if (modalValues.some(([type, value]) => {
+      if (type !== 'modal') return false;
+      const modal = parseBannerModalValue(value);
+      return modal.botaoUrl.trim() && !safeBannerUrl(modal.botaoUrl);
+    })) {
+      toast({ title: 'Link inválido', description: 'Confira o link do botão de ação do modal.', variant: 'destructive' });
+      return;
+    }
     setSaving(true);
     try {
       await saveLayoutSettingsBatch({

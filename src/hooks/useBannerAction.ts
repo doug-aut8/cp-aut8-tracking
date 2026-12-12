@@ -7,6 +7,7 @@ import { showCouponToast } from "@/utils/couponToast";
 import { useAuth } from "@/hooks/useAuth";
 import { getFirstPurchaseCouponBlockMessage, validateFirstPurchaseCoupon } from "@/services/couponEligibilityService";
 import { openBannerModal } from "@/components/BannerModal";
+import { parseBannerModalValue, safeBannerUrl } from "@/utils/bannerModalContent";
 
 
 export type BannerActionType = "none" | "link" | "cupom" | "modal";
@@ -32,13 +33,8 @@ export const useBannerAction = () => {
       if (t === "none") return;
 
       if (t === "modal") {
-        let payload: { imagem?: string; texto?: string } = {};
-        try {
-          payload = v ? JSON.parse(v) : {};
-        } catch {
-          payload = { texto: v };
-        }
-        if (!payload.imagem && !payload.texto) return;
+        const payload = parseBannerModalValue(v);
+        if (!payload.imagem && !payload.texto && !safeBannerUrl(payload.botaoUrl)) return;
         openBannerModal(payload);
         return;
       }

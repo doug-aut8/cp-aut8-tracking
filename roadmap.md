@@ -1,3 +1,8 @@
+# Modais dos banners
+
+- [x] Tornar links do texto clicáveis e permitir botão de ação opcional com texto, URL e destino nas configurações existentes, sem alteração no banco.
+- [x] Validar URLs e compatibilidade (5 testes); conferir links, abertura em nova página e fechamento em computador/celular, mais clique no banner extra com configuração controlada.
+
 # Novos Cadastros
 
 - [x] Criar contagem administrativa por período sem baixar listas e reutilizar o card na Visão Geral e Clientes & LTV.
